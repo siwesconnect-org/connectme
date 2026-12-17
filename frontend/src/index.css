@@ -1,1 +1,61 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-oxford: #002147;
+  --color-emerald: #16A36A;
+  --color-emerald-deep: #107D52;
+  --color-page: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-divider: #E2E8F0;
+  --color-inputborder: #CBD5E1;
+  --color-ink: #334155;
+  --color-ink-secondary: #64748B;
+  --color-ink-muted: #94A3B8;
+  --color-status-success: #16A34A;
+  --color-status-success-dark: #15803D;
+  --color-status-warning: #D97706;
+  --color-status-warning-dark: #B45309;
+  --color-status-error: #DC2626;
+  --color-status-info: #2563EB;
+  --color-status-info-dark: #1D4ED8;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  ::selection {
+    background-color: rgba(22, 163, 106, 0.2);
+  }
+}
+
+@utility brand-circle {
+  pointer-events: none;
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}

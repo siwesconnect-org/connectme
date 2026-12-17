@@ -1,17 +1,47 @@
-function App() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-6 text-center text-slate-900">
-      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-        SIWES Connect
-      </h1>
-      <p className="mt-4 max-w-md text-base text-slate-600">
-        Connecting students, employers, and supervisors in one place.
-      </p>
-      <p className="mt-8 text-sm text-slate-400">
-        React + TypeScript + Tailwind CSS
-      </p>
-    </main>
-  )
-}
+import { useEffect } from 'react';
+import { useRoute } from './router';
+import { OrganizationForgotPassword } from './organizations/auth/forgot-password';
+import { OrganizationVerifyEmail } from './organizations/auth/email-verification';
+import { OrganizationLogin } from './organizations/auth/login';
+import { OrganizationRegister } from './organizations/auth/register';
+import { OrganizationTerms } from './organizations/auth/terms';
+import { OrganizationPrivacyPolicy } from './organizations/auth/privacy-policy';
+import { InfoPage } from './components/auth/InfoPage';
 
-export default App
+const DEFAULT_ROUTE = '/organization/forgot-password';
+
+export default function App() {
+  const path = useRoute();
+
+  useEffect(() => {
+    if (path === '/' || path === '') {
+      window.history.replaceState({}, '', DEFAULT_ROUTE);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  }, [path]);
+
+  switch (path) {
+    case '/organization/forgot-password':
+      return <OrganizationForgotPassword />;
+    case '/organization/verify-email':
+      return <OrganizationVerifyEmail />;
+    case '/organization/register':
+      return <OrganizationRegister />;
+    case '/organization/login':
+    case '/organization/sign-in':
+      return <OrganizationLogin />;
+    case '/organization/terms':
+      return <OrganizationTerms />;
+    case '/organization/privacy-policy':
+      return <OrganizationPrivacyPolicy />;
+    case '/organization/profile':
+      return (
+        <InfoPage
+          title="Organization Profile"
+          description="Complete your organization profile to publish SIWES vacancies and manage student applications."
+        />
+      );
+    default:
+      return <OrganizationForgotPassword />;
+  }
+}
