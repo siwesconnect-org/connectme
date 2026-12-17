@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-<<<<<<< HEAD
-=======
 @font-face {
   font-family: "Plus Jakarta Sans";
   font-style: normal;
@@ -22,8 +20,10 @@
     U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Landing page tokens (Plus Jakarta Sans, navy/brand palette) */
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-auth: "Inter", system-ui, -apple-system, sans-serif;
 
   --color-navy: #002147;
   --color-navy-900: #001731;
@@ -35,15 +35,34 @@
   --color-brand-bright: #16a36a;
 
   --color-surface: #f9fafc;
-  --color-surface-soft: #f2f5fa;
 
-  --color-ink: #0b1f3a;
   --color-body: #4f5b6b;
   --color-muted: #64748b;
 }
 
+/* Organization Portal tokens (Inter, Oxford Blue/Emerald palette) */
+@theme {
+  --color-oxford: #002147;
+  --color-emerald: #16A36A;
+  --color-emerald-deep: #107D52;
+  --color-page: #F8FAFC;
+  --color-divider: #E2E8F0;
+  --color-inputborder: #CBD5E1;
+  --color-ink: #334155;
+  --color-ink-secondary: #64748B;
+  --color-ink-muted: #94A3B8;
+  --color-status-success: #16A34A;
+  --color-status-success-dark: #15803D;
+  --color-status-warning: #D97706;
+  --color-status-warning-dark: #B45309;
+  --color-status-error: #DC2626;
+  --color-status-info: #2563EB;
+  --color-status-info-dark: #1D4ED8;
+}
+
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -106,41 +125,6 @@ body {
     radial-gradient(260px 220px at 92% 100%, rgba(20, 184, 166, 0.28), transparent 72%),
     radial-gradient(220px 200px at 0% 0%, rgba(15, 126, 83, 0.12), transparent 70%),
     linear-gradient(140deg, #001730 0%, #00203f 48%, #03294f 100%);
->>>>>>> origin/main
-@theme {
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-
-  --color-oxford: #002147;
-  --color-emerald: #16A36A;
-  --color-emerald-deep: #107D52;
-  --color-page: #F8FAFC;
-  --color-surface: #FFFFFF;
-  --color-divider: #E2E8F0;
-  --color-inputborder: #CBD5E1;
-  --color-ink: #334155;
-  --color-ink-secondary: #64748B;
-  --color-ink-muted: #94A3B8;
-  --color-status-success: #16A34A;
-  --color-status-success-dark: #15803D;
-  --color-status-warning: #D97706;
-  --color-status-warning-dark: #B45309;
-  --color-status-error: #DC2626;
-  --color-status-info: #2563EB;
-  --color-status-info-dark: #1D4ED8;
-}
-
-@layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-  }
-
-  body {
-    @apply bg-page font-sans text-ink antialiased;
-  }
-
-  ::selection {
-    background-color: rgba(22, 163, 106, 0.2);
-  }
 }
 
 @utility brand-circle {

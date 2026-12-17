@@ -40,7 +40,7 @@ export function LegalDocument({
   const { title, intro, lastUpdated, sections } = document;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white font-auth text-ink">
       <header className="border-b border-divider">
         <div className="mx-auto flex w-full max-w-[840px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <BrandLogo variant="dark" size="sm" />

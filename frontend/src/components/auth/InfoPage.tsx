@@ -16,7 +16,7 @@ type InfoPageProps = {
 /** Simple Organization Portal page with links to the available auth pages. */
 export function InfoPage({ title, description, links = [] }: InfoPageProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white font-auth text-ink">
       <header className="border-b border-divider px-5 py-5 sm:px-8">
         <BrandLogo variant="dark" size="sm" />
       </header>
