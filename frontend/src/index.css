@@ -1,5 +1,112 @@
 @import "tailwindcss";
 
+<<<<<<< HEAD
+=======
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-navy: #002147;
+  --color-navy-900: #001731;
+  --color-navy-800: #062b52;
+  --color-navy-700: #143c68;
+
+  --color-brand: #0f7e53;
+  --color-brand-dark: #0b6a45;
+  --color-brand-bright: #16a36a;
+
+  --color-surface: #f9fafc;
+  --color-surface-soft: #f2f5fa;
+
+  --color-ink: #0b1f3a;
+  --color-body: #4f5b6b;
+  --color-muted: #64748b;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: #ffffff;
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #0f7e53;
+  color: #ffffff;
+}
+
+@layer components {
+  .container-page {
+    width: min(100% - 2.5rem, 1312px);
+    margin-inline: auto;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      width: min(100% - 3rem, 1312px);
+    }
+  }
+}
+
+/* Container-query helpers for the hero visual so the floating cards scale with the photo */
+.hero-visual {
+  container-type: inline-size;
+}
+
+/* Subtle dotted backdrop behind the hero visual */
+.hero-dots {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.22) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* CTA banner backdrop: deep navy with teal glows and faint grid */
+.cta-backdrop {
+  background:
+    radial-gradient(420px 320px at 6% 12%, rgba(20, 184, 166, 0.24), transparent 70%),
+    radial-gradient(520px 380px at 94% 92%, rgba(13, 148, 136, 0.34), transparent 72%),
+    radial-gradient(360px 260px at 70% 0%, rgba(30, 64, 175, 0.2), transparent 70%),
+    linear-gradient(118deg, #001b38 0%, #002147 46%, #012c58 100%);
+}
+
+.cta-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Dark status card backdrop */
+.status-card-backdrop {
+  background:
+    radial-gradient(260px 220px at 92% 100%, rgba(20, 184, 166, 0.28), transparent 72%),
+    radial-gradient(220px 200px at 0% 0%, rgba(15, 126, 83, 0.12), transparent 70%),
+    linear-gradient(140deg, #001730 0%, #00203f 48%, #03294f 100%);
+>>>>>>> origin/main
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 
