@@ -516,7 +516,7 @@ export function StudentLogin() {
             type="submit"
             loading={loading}
             loadingLabel="Signing in..."
-            disabled={busy}
+            disabled={!isValid || busy}
             withArrow={false}
             className="mt-0.5 h-12 text-[15px]"
           >

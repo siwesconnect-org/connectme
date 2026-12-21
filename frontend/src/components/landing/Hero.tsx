@@ -45,12 +45,6 @@ export default function Hero() {
               Find a Placement
               <ArrowRightIcon className="size-[17px]" strokeWidth={2.2} />
             </a>
-            <a
-              href="#hosts"
-              className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-navy/80 bg-white/60 px-[25px] text-[15px] font-semibold text-navy transition-colors hover:bg-white"
-            >
-              Register Organization
-            </a>
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-[28px]">

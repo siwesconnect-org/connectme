@@ -810,7 +810,11 @@ export function StudentRegister() {
               </p>
             ) : null}
 
-            <PrimaryButton type="submit" disabled={busy} className="mt-0.5 h-12 text-[15px]">
+            <PrimaryButton
+              type="submit"
+              disabled={!isStepOneValid || busy}
+              className="mt-0.5 h-12 text-[15px]"
+            >
               Continue
             </PrimaryButton>
           </form>
@@ -1009,7 +1013,7 @@ export function StudentRegister() {
               type="submit"
               loading={loading}
               loadingLabel="Creating account..."
-              disabled={loading}
+              disabled={!isStepTwoValid || loading}
               withArrow={false}
               className="h-12 flex-1 text-[15px]"
             >
