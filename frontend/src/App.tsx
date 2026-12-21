@@ -15,6 +15,10 @@ import { OrganizationRegister } from './organizations/auth/register';
 import { OrganizationTerms } from './organizations/auth/terms';
 import { OrganizationPrivacyPolicy } from './organizations/auth/privacy-policy';
 import { InfoPage } from './components/auth/InfoPage';
+import { StudentLogin } from './students/auth/login';
+import { StudentRegister } from './students/auth/register';
+import { StudentVerifyEmail } from './students/auth/email-verification';
+import { StudentForgotPassword } from './students/auth/forgot-password';
 
 function LandingPage() {
   return (
@@ -38,6 +42,15 @@ export default function App() {
   const path = useRoute();
 
   switch (path) {
+    case '/student/login':
+    case '/student/sign-in':
+      return <StudentLogin />;
+    case '/student/register':
+      return <StudentRegister />;
+    case '/student/forgot-password':
+      return <StudentForgotPassword />;
+    case '/student/verify-email':
+      return <StudentVerifyEmail />;
     case '/organization/forgot-password':
       return <OrganizationForgotPassword />;
     case '/organization/verify-email':
