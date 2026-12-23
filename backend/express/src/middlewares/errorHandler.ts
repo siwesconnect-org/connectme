@@ -31,10 +31,11 @@ export function errorHandler(
   _next: NextFunction
 ): void {
   if (err instanceof ZodError) {
+    const firstIssue = err.issues[0];
     const body: ErrorResponseBody = {
       error: {
         code: "VALIDATION_ERROR",
-        message: "Request validation failed",
+        message: firstIssue?.message || "Please check the form fields and try again",
         details: err.issues.map((issue) => ({
           path: issue.path.join("."),
           message: issue.message,

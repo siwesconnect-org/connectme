@@ -1,13 +1,9 @@
 create table public.organization_profiles (
   user_id uuid not null,
   organization_name text not null,
-  industry text null,
-  contact_person text null,
   phone_number text null,
   location text null,
   address text null,
-  website text null,
-  cac_number text null,
   is_verified boolean not null default false,
   profile_completed boolean not null default false,
   created_at timestamp with time zone not null default now(),

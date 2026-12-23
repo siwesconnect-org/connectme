@@ -8,8 +8,12 @@ import { SelectField } from '../../components/auth/SelectField';
 import { AuthAlert } from '../../components/auth/AuthAlert';
 import { PrimaryButton } from '../../components/auth/PrimaryButton';
 import { BackNavigation } from '../../components/auth/BackNavigation';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 import { Link } from '../../components/Link';
 import { navigate } from '../../router';
+import { NIGERIA_STATES, getCitiesForState } from '../../data/nigeriaLocations';
+import { AuthRequestError, registerStudent } from '../../services/authApi';
+import { readGoogleError, readGoogleErrorCode, startGoogleAuth } from '../../services/googleAuth';
 
 /* -------------------------------------------------------------------------- */
 /* Student auth layout (shared look for all student auth pages)               */
@@ -51,7 +55,7 @@ function StudentBrandLogo({ tone = 'onDark', size = 'md' }: { tone?: 'onDark' | 
   );
 }
 
-function StudentAuthLayout({
+export function StudentAuthLayout({
   headline,
   description,
   features,
@@ -151,7 +155,7 @@ function StudentAuthLayout({
 /* Student visual helpers                                                     */
 /* -------------------------------------------------------------------------- */
 
-function StudentPortalBadge() {
+export function StudentPortalBadge() {
   return (
     <span className="inline-flex w-fit items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1.5 text-[13px] font-semibold text-oxford">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -165,45 +169,11 @@ function StudentPortalBadge() {
 }
 
 /** Wraps shared auth inputs so labels, heights and error text follow the student design. */
-function StudentField({ children }: { children: ReactNode }) {
+export function StudentField({ children }: { children: ReactNode }) {
   return (
     <div className="[&_label]:text-[15px] [&_label]:font-normal [&_label]:text-oxford [&_input]:h-[46px] [&_select]:h-[46px] [&_p[role=alert]]:mt-2 [&_p[role=alert]]:text-[13px] [&_p[role=alert]>svg]:hidden">
       {children}
     </div>
-  );
-}
-
-function GoogleMark() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
-
-function GoogleAuthButton({
-  onClick,
-  loading = false,
-  disabled = false,
-}: {
-  onClick: () => void;
-  loading?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-divider bg-white px-5 text-[15px] font-medium text-ink transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-slate-100 disabled:text-ink-muted disabled:opacity-80"
-    >
-      <GoogleMark />
-      <span>Continue with Google</span>
-    </button>
   );
 }
 
@@ -219,7 +189,7 @@ function EmailDivider({ children }: { children: ReactNode }) {
 
 function StepProgress({ step }: { step: 1 | 2 }) {
   return (
-    <div className="mt-7">
+    <div className="mt-5">
       <div className="flex items-center justify-between gap-3 text-[13px]">
         <p className="text-oxford">
           <span className="font-semibold">Step {step} of 2</span>
@@ -244,7 +214,7 @@ function StepProgress({ step }: { step: 1 | 2 }) {
   );
 }
 
-function InterestChips({
+export function InterestChips({
   options,
   value,
   onChange,
@@ -332,141 +302,6 @@ function InterestChips({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Google sign-in + mock student requests                                     */
-/* -------------------------------------------------------------------------- */
-
-type GoogleCredentialResponse = { credential: string };
-type GoogleMomentNotification = {
-  isNotDisplayed?: () => boolean;
-  isSkippedMoment?: () => boolean;
-  isDismissedMoment?: () => boolean;
-};
-type GoogleAccountsId = {
-  initialize: (config: { client_id: string; callback: (response: GoogleCredentialResponse) => void }) => void;
-  prompt: (momentListener?: (notification: GoogleMomentNotification) => void) => void;
-};
-
-declare global {
-  interface Window {
-    google?: { accounts?: { id?: GoogleAccountsId } };
-  }
-}
-
-const GOOGLE_SCRIPT_ID = 'google-identity-services';
-const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-/** Set VITE_GOOGLE_CLIENT_ID to use the real Google account chooser. */
-const GOOGLE_CLIENT_ID = (env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
-
-const MOCK_GOOGLE_ACCOUNT = { name: 'Stella Okafor', email: 'stella.okafor@gmail.com' };
-
-function readGoogleCredential(credential: string): { name: string; email: string } | null {
-  try {
-    const payload = credential.split('.')[1];
-    if (!payload) return null;
-    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
-    const binary = window.atob(padded);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const data = JSON.parse(new TextDecoder().decode(bytes)) as {
-      name?: string;
-      given_name?: string;
-      email?: string;
-    };
-    if (!data.email) return null;
-    return { name: data.name ?? data.given_name ?? data.email.split('@')[0], email: data.email };
-  } catch {
-    return null;
-  }
-}
-
-async function mockGoogleSignIn(credential?: string): Promise<{ name: string; email: string }> {
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
-  if (credential) {
-    const profile = readGoogleCredential(credential);
-    if (!profile) throw new Error('Could not read your Google account. Please try again.');
-    return profile;
-  }
-  return MOCK_GOOGLE_ACCOUNT;
-}
-
-function loadGoogleScript(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) {
-      resolve();
-      return;
-    }
-    const existing = document.getElementById(GOOGLE_SCRIPT_ID) as HTMLScriptElement | null;
-    if (existing) {
-      existing.addEventListener('load', () => resolve());
-      existing.addEventListener('error', () => reject(new Error('Could not load Google Sign-In.')));
-      return;
-    }
-    const script = document.createElement('script');
-    script.id = GOOGLE_SCRIPT_ID;
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Could not load Google Sign-In.'));
-    document.head.appendChild(script);
-  });
-}
-
-/** Uses the real Google chooser when VITE_GOOGLE_CLIENT_ID is set, otherwise the mock account. */
-async function signInWithGoogle(): Promise<{ name: string; email: string } | null> {
-  if (!GOOGLE_CLIENT_ID) return mockGoogleSignIn();
-
-  await loadGoogleScript();
-  const googleId = window.google?.accounts?.id;
-  if (!googleId) return mockGoogleSignIn();
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-
-    googleId.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: (response) => {
-        if (settled) return;
-        settled = true;
-        mockGoogleSignIn(response.credential)
-          .then(resolve)
-          .catch((error) => reject(error instanceof Error ? error : new Error('Google sign-in failed. Please try again.')));
-      },
-    });
-
-    googleId.prompt((notification) => {
-      if (settled) return;
-      if (notification.isDismissedMoment?.()) {
-        settled = true;
-        resolve(null);
-        return;
-      }
-      if (notification.isNotDisplayed?.() || notification.isSkippedMoment?.()) {
-        settled = true;
-        mockGoogleSignIn()
-          .then(resolve)
-          .catch((error) => reject(error instanceof Error ? error : new Error('Google sign-in failed. Please try again.')));
-      }
-    });
-  });
-}
-
-async function registerStudent(_input: {
-  fullName: string;
-  email: string;
-  phone: string;
-  password: string;
-  institution: string;
-  department: string;
-  academicLevel: string;
-  areaOfStudy: string;
-  preferredLocation: string;
-  interests: string[];
-}): Promise<void> {
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
-}
-
-/* -------------------------------------------------------------------------- */
 /* Registration page                                                          */
 /* -------------------------------------------------------------------------- */
 
@@ -496,9 +331,9 @@ const REGISTER_BRAND = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN_LENGTH = 8;
 
-const ACADEMIC_LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level', '500 Level'];
+export const ACADEMIC_LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level', '500 Level'];
 
-const INTEREST_OPTIONS = [
+export const INTEREST_OPTIONS = [
   'Software Dev',
   'Data Analysis',
   'UI/UX Design',
@@ -522,7 +357,8 @@ type FieldName =
   | 'department'
   | 'academicLevel'
   | 'areaOfStudy'
-  | 'preferredLocation'
+  | 'state'
+  | 'city'
   | 'interests'
   | 'terms';
 type FieldErrors = Partial<Record<FieldName, string>>;
@@ -549,16 +385,22 @@ export function StudentRegister() {
   const [department, setDepartment] = useState('');
   const [academicLevel, setAcademicLevel] = useState('');
   const [areaOfStudy, setAreaOfStudy] = useState('');
-  const [preferredLocation, setPreferredLocation] = useState('');
+  const [stateName, setStateName] = useState('');
+  const [city, setCity] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(() => readGoogleError());
+  const [submitErrorCode, setSubmitErrorCode] = useState<string | null>(() => readGoogleErrorCode());
 
   const busy = loading || googleLoading;
+  const cities = getCitiesForState(stateName);
+  const showSignInPrompt =
+    Boolean(submitError) &&
+    (submitErrorCode === 'EMAIL_ALREADY_EXISTS' || submitErrorCode === 'ACCOUNT_ALREADY_EXISTS');
 
   const stepOneErrors: FieldErrors = {};
   if (!fullName.trim()) stepOneErrors.fullName = 'Enter your full name.';
@@ -578,9 +420,8 @@ export function StudentRegister() {
   if (!department.trim()) stepTwoErrors.department = 'Enter your department.';
   if (!academicLevel) stepTwoErrors.academicLevel = 'Select your academic level.';
   if (!areaOfStudy.trim()) stepTwoErrors.areaOfStudy = 'Enter your area of study.';
-  if (!preferredLocation.trim()) {
-    stepTwoErrors.preferredLocation = 'Enter your preferred training location.';
-  }
+  if (!stateName) stepTwoErrors.state = 'Select your preferred state.';
+  if (!city) stepTwoErrors.city = 'Select your preferred city.';
   if (interests.length === 0) stepTwoErrors.interests = 'Select at least one area of interest.';
   if (!termsAccepted) stepTwoErrors.terms = 'Please accept the Terms and Privacy Policy.';
 
@@ -627,7 +468,8 @@ export function StudentRegister() {
       department: true,
       academicLevel: true,
       areaOfStudy: true,
-      preferredLocation: true,
+      state: true,
+      city: true,
       interests: true,
       terms: true,
     }));
@@ -649,34 +491,27 @@ export function StudentRegister() {
         department: department.trim(),
         academicLevel,
         areaOfStudy: areaOfStudy.trim(),
-        preferredLocation: preferredLocation.trim(),
+        preferredLocation: `${city}, ${stateName}`,
         interests,
       });
       navigate(`/student/verify-email?email=${encodeURIComponent(email.trim())}`);
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      if (error instanceof AuthRequestError) {
+        setSubmitError(error.message);
+        setSubmitErrorCode(error.code);
+      } else {
+        setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogle = async () => {
+  const handleGoogle = () => {
     if (busy) return;
     setSubmitError(null);
     setGoogleLoading(true);
-    try {
-      const profile = await signInWithGoogle();
-      if (profile) {
-        setFullName(profile.name);
-        setEmail(profile.email);
-        setStep(2);
-        window.scrollTo({ top: 0 });
-      }
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.');
-    } finally {
-      setGoogleLoading(false);
-    }
+    startGoogleAuth('student', 'register');
   };
 
   return (
@@ -692,6 +527,18 @@ export function StudentRegister() {
           : 'Add your academic details so organizations can review your applications.'}
       </p>
 
+      {step === 2 ? (
+        <button
+          type="button"
+          onClick={handleBack}
+          disabled={loading}
+          className="mt-5 inline-flex w-fit items-center gap-2 rounded-md py-1 text-sm font-medium text-ink-secondary transition-colors hover:text-oxford focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
+          Back
+        </button>
+      ) : null}
+
       <StepProgress step={step} />
 
       {step === 1 ? (
@@ -702,6 +549,18 @@ export function StudentRegister() {
 
           <form onSubmit={handleNext} noValidate className="flex flex-col gap-5">
             {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
+            {showSignInPrompt ? (
+              <p className="text-[14px] text-ink-secondary">
+                Already have an account?{' '}
+                <Link
+                  to="/student/login"
+                  className="font-semibold text-oxford underline-offset-2 hover:underline"
+                >
+                  Sign in on the sign in page
+                </Link>
+                .
+              </p>
+            ) : null}
 
             <StudentField>
               <AuthInput
@@ -843,6 +702,18 @@ export function StudentRegister() {
       ) : (
         <form onSubmit={handleRegister} noValidate className="mt-5 flex flex-col gap-5">
           {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
+          {showSignInPrompt ? (
+            <p className="text-[14px] text-ink-secondary">
+              Already have an account?{' '}
+              <Link
+                to="/student/login"
+                className="font-semibold text-oxford underline-offset-2 hover:underline"
+              >
+                Sign in on the sign in page
+              </Link>
+              .
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
             <StudentField>
@@ -851,7 +722,7 @@ export function StudentRegister() {
                 name="institution"
                 type="text"
                 label="Institution"
-                placeholder="e.g. University of Benin"
+                placeholder="University of Uyo"
                 autoComplete="organization"
                 value={institution}
                 error={errorFor('institution', stepTwoErrors)}
@@ -921,23 +792,45 @@ export function StudentRegister() {
             </StudentField>
           </div>
 
-          <StudentField>
-            <AuthInput
-              id="student-preferred-location"
-              name="preferredLocation"
-              type="text"
-              label="Preferred training location"
-              placeholder="e.g. Benin City, Edo State"
-              value={preferredLocation}
-              error={errorFor('preferredLocation', stepTwoErrors)}
-              disabled={loading}
-              onChange={(event) => {
-                setPreferredLocation(event.target.value);
-                setSubmitError(null);
-              }}
-              onBlur={() => markTouched('preferredLocation')}
-            />
-          </StudentField>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+            <StudentField>
+              <SelectField
+                id="student-preferred-state"
+                name="state"
+                label="Preferred state"
+                placeholder="Select state"
+                options={NIGERIA_STATES}
+                value={stateName}
+                error={errorFor('state', stepTwoErrors)}
+                disabled={loading}
+                onChange={(event) => {
+                  setStateName(event.target.value);
+                  setCity('');
+                  setTouched((current) => ({ ...current, city: false }));
+                  setSubmitError(null);
+                }}
+                onBlur={() => markTouched('state')}
+              />
+            </StudentField>
+
+            <StudentField>
+              <SelectField
+                id="student-preferred-city"
+                name="city"
+                label="Preferred city"
+                placeholder={stateName ? 'Select city' : 'Select state first'}
+                options={cities}
+                value={city}
+                error={errorFor('city', stepTwoErrors)}
+                disabled={loading || !stateName}
+                onChange={(event) => {
+                  setCity(event.target.value);
+                  setSubmitError(null);
+                }}
+                onBlur={() => markTouched('city')}
+              />
+            </StudentField>
+          </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -999,27 +892,16 @@ export function StudentRegister() {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleBack}
-              disabled={loading}
-              className="inline-flex h-12 w-[38%] shrink-0 items-center justify-center gap-2 rounded-lg border border-oxford bg-white px-4 text-[15px] font-semibold text-oxford transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-slate-200 disabled:text-ink-muted sm:w-[130px]"
-            >
-              <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
-              Back
-            </button>
-            <PrimaryButton
-              type="submit"
-              loading={loading}
-              loadingLabel="Creating account..."
-              disabled={!isStepTwoValid || loading}
-              withArrow={false}
-              className="h-12 flex-1 text-[15px]"
-            >
-              Create Account
-            </PrimaryButton>
-          </div>
+          <PrimaryButton
+            type="submit"
+            loading={loading}
+            loadingLabel="Creating account..."
+            disabled={!isStepTwoValid || loading}
+            withArrow={false}
+            className="h-12 text-[15px]"
+          >
+            Create Account
+          </PrimaryButton>
 
           <div className="text-center text-[15px] text-ink-secondary">
             Already have an account?{' '}

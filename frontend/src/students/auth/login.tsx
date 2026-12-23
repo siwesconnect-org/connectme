@@ -7,8 +7,15 @@ import { PasswordInput } from '../../components/auth/PasswordInput';
 import { AuthAlert } from '../../components/auth/AuthAlert';
 import { PrimaryButton } from '../../components/auth/PrimaryButton';
 import { BackNavigation } from '../../components/auth/BackNavigation';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 import { Link } from '../../components/Link';
 import { navigate } from '../../router';
+import {
+  AuthRequestError,
+  sendStudentVerificationOtp,
+  signInStudent,
+} from '../../services/authApi';
+import { readGoogleError, readGoogleErrorCode, startGoogleAuth } from '../../services/googleAuth';
 
 /* -------------------------------------------------------------------------- */
 /* Student auth layout (shared look for all student auth pages)               */
@@ -172,40 +179,6 @@ function StudentField({ children }: { children: ReactNode }) {
   );
 }
 
-function GoogleMark() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
-
-function GoogleAuthButton({
-  onClick,
-  loading = false,
-  disabled = false,
-}: {
-  onClick: () => void;
-  loading?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-divider bg-white px-5 text-[15px] font-medium text-ink transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-slate-100 disabled:text-ink-muted disabled:opacity-80"
-    >
-      <GoogleMark />
-      <span>Continue with Google</span>
-    </button>
-  );
-}
-
 function EmailDivider({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
@@ -214,130 +187,6 @@ function EmailDivider({ children }: { children: ReactNode }) {
       <span aria-hidden="true" className="h-px flex-1 bg-divider" />
     </div>
   );
-}
-
-/* -------------------------------------------------------------------------- */
-/* Google sign-in + mock student requests                                     */
-/* -------------------------------------------------------------------------- */
-
-type GoogleCredentialResponse = { credential: string };
-type GoogleMomentNotification = {
-  isNotDisplayed?: () => boolean;
-  isSkippedMoment?: () => boolean;
-  isDismissedMoment?: () => boolean;
-};
-type GoogleAccountsId = {
-  initialize: (config: { client_id: string; callback: (response: GoogleCredentialResponse) => void }) => void;
-  prompt: (momentListener?: (notification: GoogleMomentNotification) => void) => void;
-};
-
-declare global {
-  interface Window {
-    google?: { accounts?: { id?: GoogleAccountsId } };
-  }
-}
-
-const GOOGLE_SCRIPT_ID = 'google-identity-services';
-const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-/** Set VITE_GOOGLE_CLIENT_ID to use the real Google account chooser. */
-const GOOGLE_CLIENT_ID = (env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
-
-const MOCK_GOOGLE_ACCOUNT = { name: 'Stella Okafor', email: 'stella.okafor@gmail.com' };
-
-function readGoogleCredential(credential: string): { name: string; email: string } | null {
-  try {
-    const payload = credential.split('.')[1];
-    if (!payload) return null;
-    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
-    const binary = window.atob(padded);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const data = JSON.parse(new TextDecoder().decode(bytes)) as {
-      name?: string;
-      given_name?: string;
-      email?: string;
-    };
-    if (!data.email) return null;
-    return { name: data.name ?? data.given_name ?? data.email.split('@')[0], email: data.email };
-  } catch {
-    return null;
-  }
-}
-
-async function mockGoogleSignIn(credential?: string): Promise<{ name: string; email: string }> {
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
-  if (credential) {
-    const profile = readGoogleCredential(credential);
-    if (!profile) throw new Error('Could not read your Google account. Please try again.');
-    return profile;
-  }
-  return MOCK_GOOGLE_ACCOUNT;
-}
-
-function loadGoogleScript(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) {
-      resolve();
-      return;
-    }
-    const existing = document.getElementById(GOOGLE_SCRIPT_ID) as HTMLScriptElement | null;
-    if (existing) {
-      existing.addEventListener('load', () => resolve());
-      existing.addEventListener('error', () => reject(new Error('Could not load Google Sign-In.')));
-      return;
-    }
-    const script = document.createElement('script');
-    script.id = GOOGLE_SCRIPT_ID;
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Could not load Google Sign-In.'));
-    document.head.appendChild(script);
-  });
-}
-
-/** Uses the real Google chooser when VITE_GOOGLE_CLIENT_ID is set, otherwise the mock account. */
-async function signInWithGoogle(): Promise<{ name: string; email: string } | null> {
-  if (!GOOGLE_CLIENT_ID) return mockGoogleSignIn();
-
-  await loadGoogleScript();
-  const googleId = window.google?.accounts?.id;
-  if (!googleId) return mockGoogleSignIn();
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-
-    googleId.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: (response) => {
-        if (settled) return;
-        settled = true;
-        mockGoogleSignIn(response.credential)
-          .then(resolve)
-          .catch((error) => reject(error instanceof Error ? error : new Error('Google sign-in failed. Please try again.')));
-      },
-    });
-
-    googleId.prompt((notification) => {
-      if (settled) return;
-      if (notification.isDismissedMoment?.()) {
-        settled = true;
-        resolve(null);
-        return;
-      }
-      if (notification.isNotDisplayed?.() || notification.isSkippedMoment?.()) {
-        settled = true;
-        mockGoogleSignIn()
-          .then(resolve)
-          .catch((error) => reject(error instanceof Error ? error : new Error('Google sign-in failed. Please try again.')));
-      }
-    });
-  });
-}
-
-async function signInStudent(_email: string, _password: string): Promise<void> {
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 800));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -379,7 +228,8 @@ export function StudentLogin() {
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(() => readGoogleError());
+  const [googleErrorCode] = useState<string | null>(() => readGoogleErrorCode());
 
   const busy = loading || googleLoading;
 
@@ -406,28 +256,31 @@ export function StudentLogin() {
 
     setSubmitError(null);
     setLoading(true);
+    const trimmedEmail = email.trim();
     try {
-      await signInStudent(email.trim(), password);
-      navigate('/');
+      const result = await signInStudent(trimmedEmail, password);
+      navigate(result.profileCompleted ? '/student/dashboard' : '/student/complete-profile');
     } catch (error) {
+      if (error instanceof AuthRequestError && error.code === 'EMAIL_NOT_CONFIRMED') {
+        try {
+          await sendStudentVerificationOtp(trimmedEmail);
+        } catch {
+          // A code may already be active (cooldown). The user can resend on the next screen.
+        }
+        navigate(`/student/verify-email?email=${encodeURIComponent(trimmedEmail)}`);
+        return;
+      }
       setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogle = async () => {
+  const handleGoogle = () => {
     if (busy) return;
     setSubmitError(null);
     setGoogleLoading(true);
-    try {
-      const profile = await signInWithGoogle();
-      if (profile) navigate('/');
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.');
-    } finally {
-      setGoogleLoading(false);
-    }
+    startGoogleAuth('student', 'login');
   };
 
   return (
@@ -448,6 +301,18 @@ export function StudentLogin() {
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
           {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
+          {submitError && googleErrorCode === 'ACCOUNT_NOT_FOUND' ? (
+            <p className="text-[14px] text-ink-secondary">
+              New to SIWES Connect?{' '}
+              <Link
+                to="/student/register"
+                className="font-semibold text-oxford underline-offset-2 hover:underline"
+              >
+                Create an account on the registration page
+              </Link>
+              .
+            </p>
+          ) : null}
 
           <StudentField>
             <AuthInput

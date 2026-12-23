@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   BriefcaseBusiness,
-  CheckCircle2,
   Mail,
   ShieldCheck,
   Users,
@@ -15,14 +14,13 @@ import { AuthInput } from '../../components/auth/AuthInput';
 import { OtpInput } from '../../components/auth/OtpInput';
 import type { OtpInputHandle } from '../../components/auth/OtpInput';
 import { ResendAction } from '../../components/auth/ResendAction';
-import { Link } from '../../components/Link';
 import { navigate } from '../../router';
 import {
   AuthRequestError,
   SUPPORT_EMAIL,
-  resendVerificationCode,
+  resendOrganizationVerificationCode,
   verifyOrganizationEmail,
-} from '../../services/authMock';
+} from '../../services/authApi';
 
 const OTP_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,7 +39,6 @@ export function OrganizationVerifyEmail() {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [verified, setVerified] = useState(false);
   const [resendStatus, setResendStatus] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
   const otpRef = useRef<OtpInputHandle>(null);
 
@@ -54,7 +51,7 @@ export function OrganizationVerifyEmail() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading || verified) return;
+    if (loading) return;
 
     setSubmitError(null);
     const trimmedEmail = email.trim();
@@ -71,11 +68,14 @@ export function OrganizationVerifyEmail() {
     setCodeError(null);
     setLoading(true);
     try {
-      await verifyOrganizationEmail(code);
+      const result = await verifyOrganizationEmail(trimmedEmail, code);
       setResendStatus(null);
-      setVerified(true);
+      navigate(result.profileCompleted ? '/organization/dashboard' : '/organization/complete-profile');
     } catch (err) {
-      if (err instanceof AuthRequestError && err.code === 'INVALID_CODE') {
+      if (
+        err instanceof AuthRequestError &&
+        (err.code === 'INVALID_CODE' || err.code === 'CODE_EXPIRED')
+      ) {
         setCodeError(err.message);
         setCode('');
         otpRef.current?.focusFirst();
@@ -110,50 +110,6 @@ export function OrganizationVerifyEmail() {
     ],
   };
 
-  if (verified) {
-    return (
-      <OrganizationAuthLayout
-        {...brandProps}
-        backTo="/organization/register"
-        backLabel="Back to Organization Registration"
-      >
-        <OrganizationPortalBadge />
-
-        <div
-          aria-hidden="true"
-          className="mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald/10 text-emerald-deep"
-        >
-          <CheckCircle2 size={28} strokeWidth={1.5} />
-        </div>
-
-        <h1 className="mt-5 text-[28px] font-bold leading-tight tracking-tight text-oxford sm:text-[30px]">
-          Organization email verified!
-        </h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
-          Your organization email has been verified. Continue to set up your organization profile to
-          start using the Organization Portal.
-        </p>
-
-        <PrimaryButton
-          className="mt-6"
-          onClick={() => navigate('/organization/profile')}
-        >
-          Continue to Organization Profile
-        </PrimaryButton>
-
-        <div className="mt-6 border-t border-divider pt-5 text-center text-sm text-ink-secondary">
-          Need a different account?{' '}
-          <Link
-            to="/organization/sign-in"
-            className="rounded-sm font-semibold text-oxford underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2"
-          >
-            Organization sign in
-          </Link>
-        </div>
-      </OrganizationAuthLayout>
-    );
-  }
-
   return (
     <OrganizationAuthLayout
       {...brandProps}
@@ -168,6 +124,10 @@ export function OrganizationVerifyEmail() {
       <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
         Enter your organization email and the six-digit verification code we sent to it.
       </p>
+
+      <AuthAlert variant="info" className="mt-5">
+        If you didn't see the verification code in your inbox, please check your email SPAMs
+      </AuthAlert>
 
       <form onSubmit={handleSubmit} noValidate className="mt-7 flex flex-col gap-5">
         {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
@@ -225,7 +185,7 @@ export function OrganizationVerifyEmail() {
               setEmailError('Enter a valid organization email address to resend the code.');
               throw new Error('Enter a valid organization email address first.');
             }
-            await resendVerificationCode(trimmedEmail);
+            await resendOrganizationVerificationCode(trimmedEmail);
           }}
           onSuccess={() =>
             setResendStatus({

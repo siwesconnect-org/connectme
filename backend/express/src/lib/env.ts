@@ -1,9 +1,22 @@
 import { z } from "zod";
 
+const optionalNonEmpty = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().min(1).optional()
+);
+
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   FRONTEND_URL: z.string().trim().min(1).default("http://localhost:5173"),
+  GOOGLE_CLIENT_ID: optionalNonEmpty,
+  GOOGLE_CLIENT_SECRET: optionalNonEmpty,
+  BREVO_API_KEY: optionalNonEmpty,
+  BREVO_SENDER_EMAIL: z.string().trim().email().default("siwesconnect@gmail.com"),
+  BREVO_SENDER_NAME: z.string().trim().min(1).default("SIWES Connect"),
+  OTP_SECRET: optionalNonEmpty,
+  OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
+  OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().nonnegative().default(30),
 });
 
 const supabaseEnvSchema = z.object({

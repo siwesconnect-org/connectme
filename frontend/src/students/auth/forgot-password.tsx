@@ -19,6 +19,14 @@ import { OtpInput } from '../../components/auth/OtpInput';
 import type { OtpInputHandle } from '../../components/auth/OtpInput';
 import { ResendAction } from '../../components/auth/ResendAction';
 import { Link } from '../../components/Link';
+import {
+  AuthRequestError,
+  SUPPORT_EMAIL,
+  resendStudentPasswordResetOtp,
+  resetStudentPassword,
+  sendStudentPasswordResetOtp,
+  verifyStudentPasswordResetOtp,
+} from '../../services/authApi';
 
 /* -------------------------------------------------------------------------- */
 /* Student auth layout (shared look for all student auth pages)               */
@@ -187,53 +195,11 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Mock password-reset requests (email OTP PIN flow)                          */
+/* Password-reset settings (email OTP PIN flow)                               */
 /* -------------------------------------------------------------------------- */
 
-const REQUEST_DELAY_MS = 800;
 const OTP_LENGTH = 6;
-const CODE_PATTERN = /^\d{6}$/;
 const PASSWORD_MIN_LENGTH = 8;
-const SUPPORT_EMAIL = 'siwesconnect@gmail.com';
-
-function wait(ms: number) {
-  return new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
-
-class StudentAuthRequestError extends Error {
-  code: 'INVALID_CODE';
-
-  constructor(code: 'INVALID_CODE', message: string) {
-    super(message);
-    this.name = 'StudentAuthRequestError';
-    this.code = code;
-  }
-}
-
-/** Sends a six-digit reset PIN to the student's email address. */
-async function requestPasswordResetOtp(_email: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-}
-
-/** Sends a new six-digit reset PIN to the student's email address. */
-async function resendPasswordResetOtp(_email: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-}
-
-/** Checks the six-digit reset PIN. */
-async function verifyPasswordResetOtp(code: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-  if (!CODE_PATTERN.test(code)) {
-    throw new StudentAuthRequestError('INVALID_CODE', 'That code does not match. Check the code and try again.');
-  }
-}
-
-/** Saves the new student password after the PIN is verified. */
-async function resetStudentPassword(_email: string, _password: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-}
 
 /* -------------------------------------------------------------------------- */
 /* Student forgot-password page (email -> OTP PIN -> new password)            */
@@ -323,7 +289,7 @@ export function StudentForgotPassword() {
     setEmailError(null);
     setSending(true);
     try {
-      await requestPasswordResetOtp(trimmed);
+      await sendStudentPasswordResetOtp(trimmed);
       setEmail(trimmed);
       setCode('');
       setCodeError(null);
@@ -350,11 +316,14 @@ export function StudentForgotPassword() {
     setCodeError(null);
     setVerifying(true);
     try {
-      await verifyPasswordResetOtp(code);
+      await verifyStudentPasswordResetOtp(email.trim(), code);
       setResendStatus(null);
       setStep('reset');
     } catch (error) {
-      if (error instanceof StudentAuthRequestError && error.code === 'INVALID_CODE') {
+      if (
+        error instanceof AuthRequestError &&
+        (error.code === 'INVALID_CODE' || error.code === 'CODE_EXPIRED')
+      ) {
         setCodeError(error.message);
         setCode('');
         otpRef.current?.focusFirst();
@@ -379,10 +348,19 @@ export function StudentForgotPassword() {
     setSubmitError(null);
     setResetting(true);
     try {
-      await resetStudentPassword(email, password);
+      await resetStudentPassword(email.trim(), code, password);
       setStep('done');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      if (
+        error instanceof AuthRequestError &&
+        (error.code === 'INVALID_CODE' || error.code === 'CODE_EXPIRED')
+      ) {
+        setCode('');
+        setCodeError(error.message);
+        setStep('otp');
+      } else {
+        setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      }
     } finally {
       setResetting(false);
     }
@@ -529,7 +507,7 @@ export function StudentForgotPassword() {
               prompt="Didn't receive the PIN?"
               idleLabel="Resend PIN"
               sendingLabel="Sending..."
-              onResend={() => resendPasswordResetOtp(email)}
+              onResend={() => resendStudentPasswordResetOtp(email)}
               onSuccess={() =>
                 setResendStatus({
                   variant: 'success',

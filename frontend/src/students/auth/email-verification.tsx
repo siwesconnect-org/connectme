@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Bell,
   Briefcase,
-  CheckCircle2,
   KeyRound,
   UserPlus,
 } from 'lucide-react';
@@ -19,6 +18,13 @@ import type { OtpInputHandle } from '../../components/auth/OtpInput';
 import { ResendAction } from '../../components/auth/ResendAction';
 import { Link } from '../../components/Link';
 import { navigate } from '../../router';
+import {
+  AuthRequestError,
+  SUPPORT_EMAIL,
+  resendStudentVerificationCode,
+  sendStudentVerificationOtp,
+  verifyStudentEmail,
+} from '../../services/authApi';
 
 /* -------------------------------------------------------------------------- */
 /* Student auth layout (shared look for all student auth pages)               */
@@ -176,47 +182,10 @@ function StudentField({ children }: { children: ReactNode }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Mock student email-verification requests (email OTP PIN flow)              */
+/* Student email verification requests (email OTP PIN flow)                   */
 /* -------------------------------------------------------------------------- */
 
-const REQUEST_DELAY_MS = 800;
 const OTP_LENGTH = 6;
-const CODE_PATTERN = /^\d{6}$/;
-const SUPPORT_EMAIL = 'siwesconnect@gmail.com';
-
-function wait(ms: number) {
-  return new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
-
-class StudentAuthRequestError extends Error {
-  code: 'INVALID_CODE';
-
-  constructor(code: 'INVALID_CODE', message: string) {
-    super(message);
-    this.name = 'StudentAuthRequestError';
-    this.code = code;
-  }
-}
-
-/** Sends a six-digit verification PIN to the student's email address. */
-async function sendVerificationOtp(_email: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-}
-
-/** Sends a new six-digit verification PIN to the student's email address. */
-async function resendVerificationCode(_email: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-}
-
-/** Checks the six-digit verification PIN sent to the student's email. */
-async function verifyStudentEmail(code: string): Promise<void> {
-  await wait(REQUEST_DELAY_MS);
-  if (!CODE_PATTERN.test(code)) {
-    throw new StudentAuthRequestError('INVALID_CODE', 'That code does not match. Check the code and try again.');
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* Student email verification page (email -> OTP PIN -> verified)             */
@@ -263,8 +232,7 @@ export function StudentVerifyEmail() {
   // Step 1 — email address
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
-  const [sending, setSending] = useState(initialEmail !== '');
-  const autoSentRef = useRef(false);
+  const [sending, setSending] = useState(false);
 
   // Step 2 — OTP PIN sent to the email
   const [code, setCode] = useState('');
@@ -273,19 +241,7 @@ export function StudentVerifyEmail() {
   const [resendStatus, setResendStatus] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [verified, setVerified] = useState(false);
   const otpRef = useRef<OtpInputHandle>(null);
-
-  // After registration we land here with ?email=... so the PIN is sent at once.
-  useEffect(() => {
-    if (!initialEmail || autoSentRef.current) return;
-    autoSentRef.current = true;
-    sendVerificationOtp(initialEmail)
-      .catch((error: unknown) =>
-        setSubmitError(error instanceof Error ? error.message : 'Could not send the verification PIN. Please try again.'),
-      )
-      .finally(() => setSending(false));
-  }, [initialEmail]);
 
   const handleSendOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -301,7 +257,7 @@ export function StudentVerifyEmail() {
     setEmailError(null);
     setSending(true);
     try {
-      await sendVerificationOtp(trimmedEmail);
+      await sendStudentVerificationOtp(trimmedEmail);
       setEmail(trimmedEmail);
       setCode('');
       setCodeError(null);
@@ -316,7 +272,7 @@ export function StudentVerifyEmail() {
 
   const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading || verified) return;
+    if (loading) return;
 
     setSubmitError(null);
     if (code.length < OTP_LENGTH) {
@@ -328,11 +284,14 @@ export function StudentVerifyEmail() {
     setCodeError(null);
     setLoading(true);
     try {
-      await verifyStudentEmail(code);
+      const result = await verifyStudentEmail(email.trim(), code);
       setResendStatus(null);
-      setVerified(true);
+      navigate(result.profileCompleted ? '/student/dashboard' : '/student/complete-profile');
     } catch (err) {
-      if (err instanceof StudentAuthRequestError && err.code === 'INVALID_CODE') {
+      if (
+        err instanceof AuthRequestError &&
+        (err.code === 'INVALID_CODE' || err.code === 'CODE_EXPIRED')
+      ) {
         setCodeError(err.message);
         setCode('');
         otpRef.current?.focusFirst();
@@ -352,43 +311,6 @@ export function StudentVerifyEmail() {
     setResendStatus(null);
     setStep('email');
   };
-
-  if (verified) {
-    return (
-      <StudentAuthLayout {...VERIFY_BRAND}>
-        <StudentPortalBadge />
-
-        <div
-          aria-hidden="true"
-          className="mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald/10 text-emerald-deep"
-        >
-          <CheckCircle2 size={28} strokeWidth={1.5} />
-        </div>
-
-        <h1 className="mt-5 text-[30px] font-bold leading-tight tracking-tight text-oxford sm:text-[32px]">
-          Student email verified!
-        </h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-ink-secondary">
-          Your student email has been verified. Continue to your student dashboard to start exploring
-          SIWES placement opportunities.
-        </p>
-
-        <PrimaryButton className="mt-6 h-12 text-[15px]" withArrow={false} onClick={() => navigate('/')}>
-          Continue
-        </PrimaryButton>
-
-        <div className="mt-6 border-t border-divider pt-5 text-center text-[15px] text-ink-secondary">
-          Need a different account?{' '}
-          <Link
-            to="/student/login"
-            className="rounded-sm font-semibold text-oxford underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2"
-          >
-            Sign in
-          </Link>
-        </div>
-      </StudentAuthLayout>
-    );
-  }
 
   return (
     <StudentAuthLayout {...VERIFY_BRAND}>
@@ -474,6 +396,12 @@ export function StudentVerifyEmail() {
             )}
           </p>
 
+          {!sending ? (
+            <AuthAlert variant="info" className="mt-5">
+              If you didn't see the verification code in your inbox, please check your email SPAMs
+            </AuthAlert>
+          ) : null}
+
           <form onSubmit={handleVerify} noValidate className="mt-7 flex flex-col gap-5">
             {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
 
@@ -513,7 +441,7 @@ export function StudentVerifyEmail() {
               prompt="Didn't receive the PIN?"
               idleLabel="Resend PIN"
               sendingLabel="Sending..."
-              onResend={() => resendVerificationCode(email)}
+              onResend={() => resendStudentVerificationCode(email)}
               onSuccess={() =>
                 setResendStatus({
                   variant: 'success',
