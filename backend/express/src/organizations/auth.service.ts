@@ -344,7 +344,7 @@ export async function authenticateOrganizationWithGoogle(input: OrganizationGoog
     throw new AppError(
       404,
       "ACCOUNT_NOT_FOUND",
-      "No organization account was found, Please use the registration screen"
+      "No organization account found for this email. Please use the registration screen"
     );
   }
 

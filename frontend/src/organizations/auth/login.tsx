@@ -31,7 +31,7 @@ export function OrganizationLogin() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(() => readGoogleError());
-  const [googleErrorCode] = useState<string | null>(() => readGoogleErrorCode());
+  const [submitErrorCode, setSubmitErrorCode] = useState<string | null>(() => readGoogleErrorCode());
 
   const busy = loading || googleLoading;
 
@@ -52,6 +52,7 @@ export function OrganizationLogin() {
     if (!isValid || busy) return;
 
     setSubmitError(null);
+    setSubmitErrorCode(null);
     setLoading(true);
     const trimmedEmail = email.trim();
     try {
@@ -68,6 +69,7 @@ export function OrganizationLogin() {
         return;
       }
       setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      setSubmitErrorCode(error instanceof AuthRequestError ? error.code : null);
     } finally {
       setLoading(false);
     }
@@ -76,6 +78,7 @@ export function OrganizationLogin() {
   const handleGoogle = () => {
     if (busy) return;
     setSubmitError(null);
+    setSubmitErrorCode(null);
     setGoogleLoading(true);
     startGoogleAuth('organization', 'login');
   };
@@ -106,15 +109,19 @@ export function OrganizationLogin() {
 
       <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-5">
         {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
-        {submitError && googleErrorCode === 'ACCOUNT_NOT_FOUND' ? (
+        {submitError && submitErrorCode === 'ACCOUNT_NOT_FOUND' ? (
           <p className="text-[14px] text-ink-secondary">
             New to SIWES Connect?{' '}
-            <Link
-              to="/organization/register"
-              className="font-semibold text-oxford underline-offset-2 hover:underline"
+            <a
+              href="/organization/register"
+              onClick={(event) => {
+                event.preventDefault();
+                navigate('/organization/register');
+              }}
+              className="inline-block font-semibold text-oxford underline-offset-2 hover:underline"
             >
               Create an account on the registration page
-            </Link>
+            </a>
             .
           </p>
         ) : null}
@@ -136,6 +143,7 @@ export function OrganizationLogin() {
           onChange={(event) => {
             setEmail(event.target.value);
             setSubmitError(null);
+            setSubmitErrorCode(null);
           }}
           onBlur={() => markTouched('email')}
         />
@@ -152,6 +160,7 @@ export function OrganizationLogin() {
           onChange={(event) => {
             setPassword(event.target.value);
             setSubmitError(null);
+            setSubmitErrorCode(null);
           }}
           onBlur={() => markTouched('password')}
         />

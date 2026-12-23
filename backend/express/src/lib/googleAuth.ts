@@ -161,7 +161,9 @@ export async function precheckGoogleAccount(params: {
       throw new AppError(
         404,
         "ACCOUNT_NOT_FOUND",
-        `No ${params.role === "STUDENT" ? "student" : "organization"} account was found, Please use the registration screen`
+        params.role === "STUDENT"
+          ? "No student account found for this email. Please use the registration screen."
+          : "No organization account found for this email. Please use the registration screen"
       );
     }
     return { hintEmail, existing: null };

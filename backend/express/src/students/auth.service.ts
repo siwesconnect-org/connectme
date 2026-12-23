@@ -340,7 +340,7 @@ export async function authenticateStudentWithGoogle(input: StudentGoogleAuthInpu
     throw new AppError(
       404,
       "ACCOUNT_NOT_FOUND",
-      "No student account was found, Please use the registration screen"
+      "No student account found for this email. Please use the registration screen."
     );
   }
 
