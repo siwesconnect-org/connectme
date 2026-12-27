@@ -36,7 +36,7 @@ Always place new code in the folder responsible for that feature. Never leave lo
 | Organizations | `frontend/src/students/dashboard/Organizations_tab/` |
 | Applications | `frontend/src/students/dashboard/Applications_tab/` |
 | Activity logbook | `frontend/src/students/dashboard/Activity_Logbook_tab/` |
-| Reviews & feedback | `frontend/src/students/dashboard/Reviews_feedback_tab/` |
+| Reviews & feedback | `frontend/src/students/dashboard/Reviews_and_feedback_tab/` |
 | Messages | `frontend/src/students/dashboard/Messages_tab/` |
 | Notifications | `frontend/src/students/dashboard/Notifications_tab/` |
 | Settings | `frontend/src/students/dashboard/Settings_tab/` |
