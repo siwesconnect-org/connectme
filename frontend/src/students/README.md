@@ -1,1 +1,1 @@
-his folder has everything relating to student frontend.
+This folder has everything relating to student frontend.
