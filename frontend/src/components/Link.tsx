@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import type { AnchorHTMLAttributes, MouseEvent } from 'react';
-import { navigate } from '../router';
 
 type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { to: string };
 
@@ -18,8 +17,10 @@ export function Link({ to, onClick, children, ...rest }: LinkProps) {
       ) {
         return;
       }
+      // Force a full page reload so the new route remounts cleanly and
+      // leftover query params (like googleError) do not stay in memory.
       event.preventDefault();
-      navigate(to);
+      window.location.assign(to);
     },
     [onClick, to],
   );
