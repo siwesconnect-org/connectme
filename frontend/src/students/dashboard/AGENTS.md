@@ -9,7 +9,7 @@ This folder owns the student dashboard UI. Place code for each tab inside that t
 | Organizations | `Organizations_tab/` |
 | Applications | `Applications_tab/` |
 | Activity logbook | `Activity_Logbook_tab/` |
-| Reviews & feedback | `Reviews_feedback_tab/` |
+| Reviews & feedback | `Reviews_and_feedback_tab/` |
 | Messages | `Messages_tab/` |
 | Notifications | `Notifications_tab/` |
 | Settings | `Settings_tab/` |
