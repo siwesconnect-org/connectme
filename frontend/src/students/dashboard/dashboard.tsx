@@ -11,6 +11,7 @@ import {
   type DashboardTabId,
 } from './components/dashboardTabs';
 import { Overview } from './Overview_tab/Overview';
+import { ActivityLogbook } from './Activity_Logbook_tab/ActivityLogbook';
 
 function profileString(profile: Record<string, unknown> | null, key: string): string {
   const value = profile?.[key];
@@ -117,6 +118,8 @@ export function StudentDashboard() {
           <div className="mx-auto w-full max-w-[1180px]">
             {activeTab === 'overview' ? (
               <Overview profileInput={profileInput} onNavigateTab={handleSelectTab} />
+            ) : activeTab === 'activity-logbook' ? (
+              <ActivityLogbook student={{ id: profileInput.id }} />
             ) : (
               <TabPlaceholder
                 label={getTabLabel(activeTab)}
