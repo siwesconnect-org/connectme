@@ -60,6 +60,15 @@ export default function App() {
     case '/student/complete-profile':
       return <StudentCompleteProfile />;
     case '/student/dashboard':
+    case '/student/dashboard/overview':
+    case '/student/dashboard/profile-completion':
+    case '/student/dashboard/applications':
+    case '/student/dashboard/organizations':
+    case '/student/dashboard/messages':
+    case '/student/dashboard/notifications':
+    case '/student/dashboard/activity-logbook':
+    case '/student/dashboard/reviews':
+    case '/student/dashboard/settings':
       return <StudentDashboard />;
     case '/organization/forgot-password':
       return <OrganizationForgotPassword />;

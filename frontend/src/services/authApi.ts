@@ -136,6 +136,48 @@ export async function updateStudentProfile(input: {
   updateStoredProfile(response.profile);
 }
 
+export type StudentProfilePatch = {
+  fullName?: string;
+  phone?: string;
+  institution?: string;
+  department?: string;
+  academicLevel?: string;
+  areaOfStudy?: string;
+  preferredLocation?: string;
+  interests?: string[];
+};
+
+/** Loads the latest student profile from the API and refreshes the stored session copy. */
+export async function fetchStudentProfile(): Promise<Record<string, unknown> | null> {
+  const response = await callApi<{ profile: Record<string, unknown> | null }>('/auth/me', {
+    method: 'GET',
+  });
+  if (response.profile) {
+    updateStoredProfile(response.profile);
+  }
+  return response.profile ?? null;
+}
+
+/** Updates only the provided student profile fields through the existing PATCH endpoint. */
+export async function patchStudentProfile(input: StudentProfilePatch): Promise<Record<string, unknown>> {
+  const body: Record<string, unknown> = {};
+  if (input.fullName !== undefined) body.full_name = input.fullName;
+  if (input.phone !== undefined) body.phone_number = input.phone;
+  if (input.institution !== undefined) body.institution = input.institution;
+  if (input.department !== undefined) body.department = input.department;
+  if (input.academicLevel !== undefined) body.academic_level = input.academicLevel;
+  if (input.areaOfStudy !== undefined) body.area_of_study = input.areaOfStudy;
+  if (input.preferredLocation !== undefined) body.preferred_location = input.preferredLocation;
+  if (input.interests !== undefined) body.areas_of_interest = input.interests;
+
+  const response = await callApi<{ profile: Record<string, unknown> }>('/auth/student/profile', {
+    method: 'PATCH',
+    body,
+  });
+  updateStoredProfile(response.profile);
+  return response.profile;
+}
+
 export async function sendStudentPasswordResetOtp(email: string): Promise<void> {
   await callApi('/auth/student/forgot-password/send', {
     method: 'POST',
