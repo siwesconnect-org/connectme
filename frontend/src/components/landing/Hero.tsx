@@ -5,7 +5,7 @@ const HERO_AVATARS = ["/images/avatar-1.jpg", "/images/avatar-2.jpg", "/images/a
 export default function Hero() {
   return (
     <section id="home" className="relative overflow-hidden border-b border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#fefefe_26%,#fbfcfe_52%,#f8fafc_68%,#f4f6fa_84%,#f2f5fa_100%)]">
-      <div className="container-page grid items-center gap-14 pb-16 pt-12 lg:grid-cols-[minmax(0,1fr)_602px] lg:gap-0 lg:pb-[126px] lg:pr-[19px] lg:pt-[122px]">
+      <div className="container-page grid items-center gap-14 pb-16 pt-12 lg:grid-cols-[minmax(0,1fr)_602px] lg:gap-0 lg:pb-[126px] lg:pr-[19px] lg:pt-16">
         {/* Copy */}
         <div className="relative z-10 max-w-[640px]">
           <span className="inline-flex items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3.5 py-[6px] text-[12.5px] font-semibold tracking-[-0.005em] text-brand shadow-[0_1px_0_rgba(15,126,83,0.04)]">
@@ -44,12 +44,6 @@ export default function Hero() {
             >
               Find a Placement
               <ArrowRightIcon className="size-[17px]" strokeWidth={2.2} />
-            </a>
-            <a
-              href="#hosts"
-              className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-navy/80 bg-white/60 px-[25px] text-[15px] font-semibold text-navy transition-colors hover:bg-white"
-            >
-              Register Organization
             </a>
           </div>
 

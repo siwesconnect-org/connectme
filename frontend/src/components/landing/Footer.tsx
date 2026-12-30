@@ -1,3 +1,5 @@
+import { Link } from "../Link";
+
 const FOOTER_COLUMNS = [
   {
     title: "Platform",
@@ -12,8 +14,8 @@ const FOOTER_COLUMNS = [
     links: [
       { label: "Student Sign In", href: "#" },
       { label: "Student Sign Up", href: "#" },
-      { label: "Organization Sign In", href: "#" },
-      { label: "Organization Sign Up", href: "#" },
+      { label: "Organization Sign In", to: "/organization/login" },
+      { label: "Organization Sign Up", to: "/organization/register" },
     ],
   },
   {
@@ -55,12 +57,21 @@ export default function Footer() {
               <ul className="mt-5 space-y-[13px]">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-[14.5px] leading-[1.4] text-[#b9c9dc] transition-colors hover:text-white"
-                    >
-                      {link.label}
-                    </a>
+                    {link.to ? (
+                      <Link
+                        to={link.to}
+                        className="text-[14.5px] leading-[1.4] text-[#b9c9dc] transition-colors hover:text-white"
+                      >
+                        {link.label}
+                      </Link>
+                    ) : (
+                      <a
+                        href={link.href}
+                        className="text-[14.5px] leading-[1.4] text-[#b9c9dc] transition-colors hover:text-white"
+                      >
+                        {link.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

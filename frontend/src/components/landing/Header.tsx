@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "../Link";
 import { CloseIcon, MenuIcon } from "./Icons";
 
 const NAV_LINKS = [
@@ -38,18 +39,18 @@ export default function Header() {
         </nav>
 
         <div className="hidden items-center gap-7 md:flex">
-          <a
-            href="#contact"
+          <Link
+            to="/student/login"
             className="text-[14.5px] font-semibold text-navy transition-colors hover:text-brand"
           >
             Sign In
-          </a>
-          <a
-            href="#opportunities"
+          </Link>
+          <Link
+            to="/student/register"
             className="inline-flex h-[41px] items-center justify-center rounded-[10px] bg-navy px-5 text-[14.5px] font-semibold text-white shadow-[0_8px_18px_-6px_rgba(0,33,71,0.45)] transition-colors hover:bg-navy-800"
           >
             Get Started
-          </a>
+          </Link>
         </div>
 
         <button
@@ -81,20 +82,20 @@ export default function Header() {
               </a>
             ))}
             <div className="mt-2 flex items-center gap-3 border-t border-slate-100 pt-3">
-              <a
-                href="#contact"
+              <Link
+                to="/student/login"
                 onClick={() => setOpen(false)}
                 className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-slate-300 text-sm font-semibold text-navy"
               >
                 Sign In
-              </a>
-              <a
-                href="#opportunities"
+              </Link>
+              <Link
+                to="/student/register"
                 onClick={() => setOpen(false)}
                 className="inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-navy text-sm font-semibold text-white"
               >
                 Get Started
-              </a>
+              </Link>
             </div>
           </div>
         </div>

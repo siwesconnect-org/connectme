@@ -26,7 +26,7 @@ export function OrganizationAuthLayout({
   children,
 }: OrganizationAuthLayoutProps) {
   return (
-    <div className="min-h-screen w-full bg-white lg:grid lg:min-h-screen lg:grid-cols-[45%_55%]">
+    <div className="min-h-screen w-full bg-white font-auth text-ink lg:grid lg:min-h-screen lg:grid-cols-[45%_55%]">
       <BrandPanel headline={headline} description={description} features={features} />
 
       {/* Compact mobile/tablet branding header */}

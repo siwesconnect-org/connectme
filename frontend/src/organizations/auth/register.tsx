@@ -8,14 +8,16 @@ import { PasswordInput } from '../../components/auth/PasswordInput';
 import { SelectField } from '../../components/auth/SelectField';
 import { AuthAlert } from '../../components/auth/AuthAlert';
 import { PrimaryButton } from '../../components/auth/PrimaryButton';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 import { Link } from '../../components/Link';
 import { ORGANIZATION_BRAND } from '../../components/auth/organizationBrand';
 import { navigate } from '../../router';
 import { NIGERIA_STATES, getCitiesForState } from '../../data/nigeriaLocations';
-import { registerOrganization } from '../../services/authMock';
+import { AuthRequestError, registerOrganization } from '../../services/authApi';
+import { readGoogleError, readGoogleErrorCode, startGoogleAuth } from '../../services/googleAuth';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^0\d{10}$/;
+const PHONE_PATTERN = /^\d{10}$/;
 const PASSWORD_MIN_LENGTH = 8;
 
 type Step = 1 | 2;
@@ -44,7 +46,14 @@ export function OrganizationRegister() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [loading, setLoading] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(() => readGoogleError());
+  const [submitErrorCode, setSubmitErrorCode] = useState<string | null>(() => readGoogleErrorCode());
+
+  const busy = loading || googleLoading;
+  const showSignInPrompt =
+    Boolean(submitError) &&
+    (submitErrorCode === 'EMAIL_ALREADY_EXISTS' || submitErrorCode === 'ACCOUNT_ALREADY_EXISTS');
 
   const cities = getCitiesForState(stateName);
 
@@ -53,7 +62,7 @@ export function OrganizationRegister() {
   if (!email.trim()) stepOneErrors.email = 'Enter your organization email address.';
   else if (!EMAIL_PATTERN.test(email.trim())) stepOneErrors.email = 'Enter a valid organization email address.';
   if (!phone.trim()) stepOneErrors.phone = 'Enter your organization phone number.';
-  else if (!PHONE_PATTERN.test(phone)) stepOneErrors.phone = 'Enter a valid 11-digit phone number.';
+  else if (!PHONE_PATTERN.test(phone)) stepOneErrors.phone = 'Enter a valid 10-digit phone number after +234.';
   if (!stateName) stepOneErrors.state = 'Select your state.';
   if (!city) stepOneErrors.city = 'Select your city.';
   if (!address.trim()) stepOneErrors.address = 'Enter your organization address.';
@@ -65,6 +74,9 @@ export function OrganizationRegister() {
   }
   if (!confirmPassword) stepTwoErrors.confirm = 'Confirm your password.';
   else if (confirmPassword !== password) stepTwoErrors.confirm = 'The passwords do not match.';
+  if (!termsAccepted) {
+    stepTwoErrors.terms = 'You must accept the Terms and Conditions and Privacy Policy to register.';
+  }
 
   const isStepOneValid = Object.keys(stepOneErrors).length === 0;
   const isStepTwoValid = Object.keys(stepTwoErrors).length === 0;
@@ -89,6 +101,13 @@ export function OrganizationRegister() {
     }));
     if (!isStepOneValid) return;
     setStep(2);
+    window.scrollTo({ top: 0 });
+  };
+
+  const handleBack = () => {
+    setSubmitError(null);
+    setStep(1);
+    window.scrollTo({ top: 0 });
   };
 
   const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
@@ -110,10 +129,22 @@ export function OrganizationRegister() {
       });
       navigate(`/organization/verify-email?email=${encodeURIComponent(email.trim())}`);
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      if (error instanceof AuthRequestError) {
+        setSubmitError(error.message);
+        setSubmitErrorCode(error.code);
+      } else {
+        setSubmitError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogle = () => {
+    if (busy) return;
+    setSubmitError(null);
+    setGoogleLoading(true);
+    startGoogleAuth('organization', 'register');
   };
 
   return (
@@ -133,7 +164,19 @@ export function OrganizationRegister() {
           : `Choose a password of at least ${PASSWORD_MIN_LENGTH} characters for your organization account.`}
       </p>
 
-      <div className="mt-6" aria-hidden="true">
+      {step === 2 ? (
+        <button
+          type="button"
+          onClick={handleBack}
+          disabled={loading}
+          className="mt-5 inline-flex w-fit items-center gap-2 rounded-md py-1 text-sm font-medium text-ink-secondary transition-colors hover:text-oxford focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
+          Back
+        </button>
+      ) : null}
+
+      <div className="mt-5" aria-hidden="true">
         <div className="flex items-center gap-1.5">
           <span className={`h-1 flex-1 rounded-full ${step >= 1 ? 'bg-oxford' : 'bg-divider'}`} />
           <span className={`h-1 flex-1 rounded-full ${step >= 2 ? 'bg-oxford' : 'bg-divider'}`} />
@@ -144,7 +187,29 @@ export function OrganizationRegister() {
       </div>
 
       {step === 1 ? (
-        <form onSubmit={handleNext} noValidate className="mt-6 flex flex-col gap-5">
+        <>
+          {submitError ? <AuthAlert variant="error" className="mt-6">{submitError}</AuthAlert> : null}
+          {showSignInPrompt ? (
+            <p className="mt-3 text-[14px] text-ink-secondary">
+              Already have an account?{' '}
+              <Link
+                to="/organization/sign-in"
+                className="font-semibold text-oxford underline-offset-2 hover:underline"
+              >
+                Sign in on the sign in page
+              </Link>
+              .
+            </p>
+          ) : null}
+          <div className="mt-6">
+            <GoogleAuthButton onClick={handleGoogle} loading={googleLoading} disabled={loading} />
+          </div>
+          <div className="mt-5 flex items-center gap-3">
+            <span aria-hidden="true" className="h-px flex-1 bg-divider" />
+            <span className="text-[13px] text-ink-secondary">or register with email</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-divider" />
+          </div>
+          <form onSubmit={handleNext} noValidate className="mt-5 flex flex-col gap-5">
           <AuthInput
             id="organization-name"
             name="organizationName"
@@ -155,7 +220,7 @@ export function OrganizationRegister() {
             autoComplete="organization"
             value={name}
             error={errorFor('name', stepOneErrors)}
-            disabled={loading}
+            disabled={busy}
             onChange={(event) => {
               setName(event.target.value);
               setSubmitError(null);
@@ -176,7 +241,7 @@ export function OrganizationRegister() {
             inputMode="email"
             value={email}
             error={errorFor('email', stepOneErrors)}
-            disabled={loading}
+            disabled={busy}
             onChange={(event) => {
               setEmail(event.target.value);
               setSubmitError(null);
@@ -189,15 +254,17 @@ export function OrganizationRegister() {
             name="phone"
             type="tel"
             label="Organization phone number"
-            placeholder="08012345678"
+            placeholder="9025968416"
             icon={Phone}
+            prefix="+234"
             autoComplete="tel"
             inputMode="numeric"
+            maxLength={10}
             value={phone}
             error={errorFor('phone', stepOneErrors)}
-            disabled={loading}
+            disabled={busy}
             onChange={(event) => {
-              setPhone(event.target.value.replace(/\D/g, '').slice(0, 11));
+              setPhone(event.target.value.replace(/\D/g, '').slice(0, 10));
               setSubmitError(null);
             }}
             onBlur={() => markTouched('phone')}
@@ -257,23 +324,27 @@ export function OrganizationRegister() {
             onBlur={() => markTouched('address')}
           />
 
-          <PrimaryButton type="submit" disabled={!isStepOneValid || loading}>
+          <PrimaryButton type="submit" disabled={!isStepOneValid || busy} loading={googleLoading} loadingLabel="Connecting...">
             Next
           </PrimaryButton>
         </form>
+        </>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className="mt-6 inline-flex w-fit items-center gap-2 rounded-md py-1 text-sm font-medium text-ink-secondary transition-colors hover:text-oxford focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxford/40 focus-visible:ring-offset-2"
-          >
-            <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
-            Back to organization details
-          </button>
-
-          <form onSubmit={handleRegister} noValidate className="mt-5 flex flex-col gap-5">
+          <form onSubmit={handleRegister} noValidate className="mt-6 flex flex-col gap-5">
             {submitError ? <AuthAlert variant="error">{submitError}</AuthAlert> : null}
+            {showSignInPrompt ? (
+              <p className="text-[14px] text-ink-secondary">
+                Already have an account?{' '}
+                <Link
+                  to="/organization/sign-in"
+                  className="font-semibold text-oxford underline-offset-2 hover:underline"
+                >
+                  Sign in on the sign in page
+                </Link>
+                .
+              </p>
+            ) : null}
 
             <PasswordInput
               id="organization-password"
@@ -317,6 +388,7 @@ export function OrganizationRegister() {
                   disabled={loading}
                   onChange={(event) => {
                     setTermsAccepted(event.target.checked);
+                    markTouched('terms');
                     setSubmitError(null);
                   }}
                   aria-invalid={errorFor('terms', stepTwoErrors) ? true : undefined}

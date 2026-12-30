@@ -14,7 +14,7 @@ export function BrandLogo({ variant = 'light', size = 'md', className = '' }: Br
 
   return (
     <Link
-      to="/organization/forgot-password"
+      to="/"
       aria-label="SIWES Connect — Organization Portal"
       className={`inline-flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-oxford ${className}`}
     >
