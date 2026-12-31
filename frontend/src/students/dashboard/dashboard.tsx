@@ -18,7 +18,9 @@ function profileString(profile: Record<string, unknown> | null, key: string): st
 }
 
 export function StudentDashboard() {
+  const path = useRoute();
   const [stored] = useState(() => getStoredAuth());
+  const [profile, setProfile] = useState<Record<string, unknown>>(() => stored?.profile ?? {});
   const [signingOut, setSigningOut] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTabId>(() => readTabFromUrl());
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -88,6 +90,16 @@ export function StudentDashboard() {
     await signOutStudent();
     navigate('/student/login');
   };
+
+  const activeTab = resolveDashboardTab(path);
+  const studentName = readText(profile.full_name) || stored.user.email;
+  const rawAcademicLevel = readText(profile.academic_level);
+  const academicLevel = rawAcademicLevel
+    ? rawAcademicLevel.toLowerCase().includes('student')
+      ? rawAcademicLevel
+      : `${rawAcademicLevel} Student`
+    : 'Student';
+  const avatarUrl = readText(profile.avatar_url) || null;
 
   return (
     <div className="flex min-h-screen bg-surface font-sans text-ink">

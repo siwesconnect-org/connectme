@@ -1,6 +1,41 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Remove legacy service workers and cached assets left by older apps on this origin.
+      (function () {
+        if (!('serviceWorker' in navigator)) return;
+        var RELOAD_KEY = 'siwes_connect_legacy_sw_cleanup';
+        navigator.serviceWorker
+          .getRegistrations()
+          .then(function (registrations) {
+            if (registrations.length === 0) {
+              try {
+                sessionStorage.removeItem(RELOAD_KEY);
+              } catch (error) {}
+              return;
+            }
+            Promise.all(registrations.map(function (registration) { return registration.unregister(); }))
+              .then(function () {
+                if (!('caches' in window)) return;
+                return caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+                });
+              })
+              .then(function () {
+                try {
+                  if (sessionStorage.getItem(RELOAD_KEY)) return;
+                  sessionStorage.setItem(RELOAD_KEY, '1');
+                } catch (error) {
+                  return;
+                }
+                window.location.reload();
+              })
+              .catch(function () {});
+          })
+          .catch(function () {});
+      })();
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
