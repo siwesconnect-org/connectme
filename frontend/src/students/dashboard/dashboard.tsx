@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../router';
-import { getStoredAuth } from '../../services/api';
+import { getStoredAuth, updateStoredProfile } from '../../services/api';
 import { signOutStudent } from '../../services/authApi';
+import { DashboardBottomNav } from './components/DashboardBottomNav';
 import { DashboardSidebar } from './components/DashboardSidebar';
 import { DashboardTopbar } from './components/DashboardTopbar';
 import { TabPlaceholder } from './components/TabPlaceholder';
@@ -11,6 +12,10 @@ import {
   type DashboardTabId,
 } from './components/dashboardTabs';
 import { Overview } from './Overview_tab/Overview';
+import { ProfileCompletionTab } from './Profile_Completion_tab/ProfileCompletionTab';
+import { ActivityLogbook } from './Activity_Logbook_tab/ActivityLogbook';
+import { Applications } from './Applications_tab/Applications';
+import { Settings } from './Settings_tab/Settings';
 
 function profileString(profile: Record<string, unknown> | null, key: string): string {
   const value = profile?.[key];
@@ -18,8 +23,7 @@ function profileString(profile: Record<string, unknown> | null, key: string): st
 }
 
 export function StudentDashboard() {
-  const path = useRoute();
-  const [stored] = useState(() => getStoredAuth());
+  const [stored, setStored] = useState(() => getStoredAuth());
   const [profile, setProfile] = useState<Record<string, unknown>>(() => stored?.profile ?? {});
   const [signingOut, setSigningOut] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTabId>(() => readTabFromUrl());
@@ -39,6 +43,18 @@ export function StudentDashboard() {
     const onPop = () => setActiveTab(readTabFromUrl());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const handleProfileChange = useCallback((next: Record<string, unknown>) => {
+    updateStoredProfile(next);
+    setProfile(next);
+    setStored(getStoredAuth());
+  }, []);
+
+  const handleProfileUpdated = useCallback(() => {
+    const refreshed = getStoredAuth();
+    setStored(refreshed);
+    setProfile(refreshed?.profile ?? {});
   }, []);
 
   const handleSelectTab = useCallback((tab: DashboardTabId) => {
@@ -64,21 +80,20 @@ export function StudentDashboard() {
   }, [stored]);
 
   const studentName = useMemo(() => {
-    const name = profileString(stored?.profile ?? null, 'full_name');
-    return name || 'Student';
-  }, [stored]);
+    const name = profileString(profile, 'full_name');
+    return name || stored?.user.email || 'Student';
+  }, [profile, stored]);
 
   const studentLevel = useMemo(() => {
-    const level = profileString(stored?.profile ?? null, 'academic_level');
+    const level = profileString(profile, 'academic_level');
     return level ? `${level} Student` : 'Student';
-  }, [stored]);
+  }, [profile]);
 
   const avatarUrl = useMemo(() => {
-    const profile = stored?.profile ?? null;
     return (
       profileString(profile, 'avatar_url') || profileString(profile, 'profile_photo_url') || null
     );
-  }, [stored]);
+  }, [profile]);
 
   if (!stored || stored.user.role !== 'STUDENT' || !stored.profileCompleted || !profileInput) {
     return null;
@@ -90,16 +105,6 @@ export function StudentDashboard() {
     await signOutStudent();
     navigate('/student/login');
   };
-
-  const activeTab = resolveDashboardTab(path);
-  const studentName = readText(profile.full_name) || stored.user.email;
-  const rawAcademicLevel = readText(profile.academic_level);
-  const academicLevel = rawAcademicLevel
-    ? rawAcademicLevel.toLowerCase().includes('student')
-      ? rawAcademicLevel
-      : `${rawAcademicLevel} Student`
-    : 'Student';
-  const avatarUrl = readText(profile.avatar_url) || null;
 
   return (
     <div className="flex min-h-screen bg-surface font-sans text-ink">
@@ -125,10 +130,22 @@ export function StudentDashboard() {
           onOpenNotifications={() => handleSelectTab('notifications')}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-6">
           <div className="mx-auto w-full max-w-[1180px]">
             {activeTab === 'overview' ? (
               <Overview profileInput={profileInput} onNavigateTab={handleSelectTab} />
+            ) : activeTab === 'profile-completion' ? (
+              <ProfileCompletionTab
+                profile={profile}
+                email={stored.user.email}
+                onProfileChange={handleProfileChange}
+              />
+            ) : activeTab === 'applications' ? (
+              <Applications studentId={profileInput.id} onNavigateTab={handleSelectTab} />
+            ) : activeTab === 'activity-logbook' ? (
+              <ActivityLogbook student={{ id: profileInput.id }} />
+            ) : activeTab === 'settings' ? (
+              <Settings student={profileInput} onProfileUpdated={handleProfileUpdated} />
             ) : (
               <TabPlaceholder
                 label={getTabLabel(activeTab)}
@@ -138,6 +155,12 @@ export function StudentDashboard() {
           </div>
         </main>
       </div>
+
+      <DashboardBottomNav
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        onOpenMore={() => setSidebarOpen(true)}
+      />
     </div>
   );
 }
