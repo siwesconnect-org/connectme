@@ -12,6 +12,7 @@ import {
 } from './components/dashboardTabs';
 import { Overview } from './Overview_tab/Overview';
 import { ActivityLogbook } from './Activity_Logbook_tab/ActivityLogbook';
+import { Settings } from './Settings_tab/Settings';
 
 function profileString(profile: Record<string, unknown> | null, key: string): string {
   const value = profile?.[key];
@@ -19,7 +20,7 @@ function profileString(profile: Record<string, unknown> | null, key: string): st
 }
 
 export function StudentDashboard() {
-  const [stored] = useState(() => getStoredAuth());
+  const [stored, setStored] = useState(() => getStoredAuth());
   const [signingOut, setSigningOut] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTabId>(() => readTabFromUrl());
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -38,6 +39,10 @@ export function StudentDashboard() {
     const onPop = () => setActiveTab(readTabFromUrl());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const handleProfileUpdated = useCallback(() => {
+    setStored(getStoredAuth());
   }, []);
 
   const handleSelectTab = useCallback((tab: DashboardTabId) => {
@@ -120,6 +125,8 @@ export function StudentDashboard() {
               <Overview profileInput={profileInput} onNavigateTab={handleSelectTab} />
             ) : activeTab === 'activity-logbook' ? (
               <ActivityLogbook student={{ id: profileInput.id }} />
+            ) : activeTab === 'settings' ? (
+              <Settings student={profileInput} onProfileUpdated={handleProfileUpdated} />
             ) : (
               <TabPlaceholder
                 label={getTabLabel(activeTab)}
