@@ -17,6 +17,8 @@ export function useRoute(): string {
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname);
     window.addEventListener('popstate', onPop);
+    // Catch redirects fired by child effects before this listener was attached.
+    setPath(window.location.pathname);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
