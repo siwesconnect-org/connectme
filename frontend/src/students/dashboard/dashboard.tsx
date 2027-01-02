@@ -8,6 +8,7 @@ import type { DashboardTabId } from './components/dashboardTabs';
 import { Overview } from './Overview_tab/Overview';
 import { ProfileCompletionTab } from './Profile_Completion_tab/ProfileCompletionTab';
 import { ActivityLogbook } from './Activity_Logbook_tab/ActivityLogbook';
+import { ReviewsFeedback } from './Reviews_and_feedback_tab/ReviewsFeedback';
 import { Settings } from './Settings_tab/Settings';
 
 function profileString(profile: Record<string, unknown> | null, key: string): string {
@@ -109,6 +110,8 @@ export function StudentDashboard() {
         />
       ) : activeTab === 'activity-logbook' ? (
         <ActivityLogbook student={{ id: profileInput.id }} />
+      ) : activeTab === 'reviews' ? (
+        <ReviewsFeedback student={{ id: profileInput.id }} />
       ) : activeTab === 'settings' ? (
         <Settings
           student={profileInput}
@@ -123,9 +126,7 @@ export function StudentDashboard() {
                 ? 'Organizations'
                 : activeTab === 'messages'
                   ? 'Messages'
-                  : activeTab === 'notifications'
-                    ? 'Notifications'
-                    : 'Reviews & Feedback'
+                  : 'Notifications'
           }
           onBackToOverview={() => handleSelectTab('overview')}
         />
